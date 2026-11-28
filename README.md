@@ -50,4 +50,4 @@ I'm looking for a junior full-stack or software engineering role, remote or in G
 
 ## A bit more about me
 
-I speak Spanish (native), English (C2) and German (C1). Away from the keyboard I'm usually at a concert, traveling, or deep into a dark fantasy ARPG or a roguelike.
+I speak Spanish (native), English (C1) and German (C1). Away from the keyboard I'm usually at a concert, traveling, or deep into a dark fantasy ARPG or a roguelike.
