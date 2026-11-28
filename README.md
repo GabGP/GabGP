@@ -14,7 +14,7 @@ I'm finishing a B.S. in Computer Science at Galileo University (expected 2027) a
 
 I also enjoy the lower-level side, so a few of my projects are custom network protocols, a raw-socket traceroute and a small ARM operating system.
 
-I like learning new things and facing a good challenge, specially with new technologies. Currently I find myself learning Rust. <img src="ferris_64.gif" alt="Ferris the crab" height="48" align=center>
+I like learning new things and facing a good challenge, especially with new technologies. Currently I find myself learning Rust. <img src="ferris_64.gif" alt="Ferris the crab" height="48" align=center>
 
 I'm looking for a junior full-stack or software engineering role, remote or in Guatemala City.
 
