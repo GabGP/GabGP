@@ -46,7 +46,7 @@ I'm looking for a junior full-stack or software engineering role, remote or in G
 
 ## Tools
 
-<img src="https://skillicons.dev/icons?i=ts,js,html,css,react,angular,nodejs,express,java,py,fastapi,mysql,sqlite,docker,githubactions,git,linux,gcp,azure,aws,rust,c&perline=11" alt="TypeScript, JavaScript, HTML, CSS, React, Angular, Node.js, Express, Java, Python, FastAPI, MySQL/MariaDB, SQLite, Docker, GitHub Actions, Git, Linux, GCP, Azure, AWS, Rust, C" />
+<img src="https://skillicons.dev/icons?i=ts,js,html,css,react,angular,nodejs,express,java,py,fastapi,mysql,sqlite,docker,githubactions,git,linux,azure,aws,rust,c&perline=11" alt="TypeScript, JavaScript, HTML, CSS, React, Angular, Node.js, Express, Java, Python, FastAPI, MySQL/MariaDB, SQLite, Docker, GitHub Actions, Git, Linux, Azure, AWS, Rust, C" />
 
 ## A bit more about me
 
