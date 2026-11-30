@@ -22,7 +22,7 @@ I'm looking for a junior full-stack or software engineering role, remote or in G
 
 | Project | What it is | Stack |
 |---|---|---|
-| [Utz'tutor](https://github.com/GabGP/TutorBox)<br><sub>Aug 2026 to now</sub> | An AI math tutor for primary schools in rural Guatemala that runs with no internet at all. | React, TypeScript, Python, FastAPI, SQLite, llama.cpp, Ansible, C++ (ESP32) |
+| [Utz'tutor](https://github.com/GabGP/TutorBox)<br><sub>Aug 2026 to Nov 2026</sub> | An AI math tutor for primary schools in rural Guatemala that runs with no internet at all. | React, TypeScript, Python, FastAPI, SQLite, llama.cpp, Ansible, C++ (ESP32) |
 | [Seurat](https://github.com/GabGP/protocol-seurat)<br><sub>Sep to Oct 2026</sub> | An optimized gigapixel image viewer for the browser. | Java, React, TypeScript, REST, WebSocket, WebTransport |
 | [Customs Agency](https://github.com/GabGP/Customs-Agency)<br><sub>Sep to Nov 2025</sub> | Tracks international shipments for a customs agency, calculates taxes automatically and keeps an audit log of every change. | Angular, TypeScript, SCSS, Express, MariaDB, REST |
 | [Capture The Flag](https://github.com/GabGP/CaptureTheFlag)<br><sub>Jul 2026</sub> | A real-time multiplayer game through a protocol. | Rust, Macroquad |
