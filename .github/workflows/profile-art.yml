@@ -1,3 +1,17 @@
+# Redraws header.svg and footer.svg every day with fresh contribution stats.
+#
+# Optional repository variable (Settings > Secrets and variables > Actions > Variables).
+# Leave it unset to use the default.
+#
+#   FOOTER_VARIANT  default: souls,fire
+#                   base  = scene only, no stats
+#                   souls = counter with this year's contributions, plus "+N" for this week
+#                   fire  = bonfire size follows the last 7 days of commits
+#                   runes = one glowing rune per active day in the last 30 days
+#                   Combine them with commas, e.g. souls,fire,runes
+#
+# After changing it, run this workflow from the Actions tab to see it right away.
+
 name: Update profile art
 
 on:
@@ -32,13 +46,13 @@ jobs:
 
       - name: Render header and footer
         run: |
-          python profile-art/header.py --style "${{ vars.HEADER_STYLE || 'poe' }}" --stats stats.json -o header.svg
-          python profile-art/footer.py --variant "${{ vars.FOOTER_VARIANT || 'souls,fire' }}" --hero "${{ vars.FOOTER_HERO || 'warrior' }}" --stats stats.json -o footer.svg
+          python profile-art/header.py --stats stats.json -o header.svg
+          python profile-art/footer.py --variant "${{ vars.FOOTER_VARIANT || 'souls,fire' }}" --stats stats.json -o footer.svg
 
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add header.svg footer.svg
-          git diff --cached --quiet || git commit -m "Update footer stats"
+          git diff --cached --quiet || git commit -m "Update profile art"
           git push
