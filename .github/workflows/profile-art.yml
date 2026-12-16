@@ -1,0 +1,44 @@
+name: Update profile art
+
+on:
+  schedule:
+    - cron: "17 6 * * *"   # every day at 06:17 UTC (00:17 in Guatemala)
+  workflow_dispatch:         # lets you run it by hand from the Actions tab
+  push:
+    paths:
+      - "profile-art/**"
+      - ".github/workflows/profile-art.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install numpy pillow fonttools
+
+      - name: Fetch contribution stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python profile-art/fetch_stats.py "${{ github.repository_owner }}" > stats.json
+
+      - name: Render header and footer
+        run: |
+          python profile-art/header.py --style "${{ vars.HEADER_STYLE || 'poe' }}" --stats stats.json -o header.svg
+          python profile-art/footer.py --variant "${{ vars.FOOTER_VARIANT || 'souls,fire' }}" --hero "${{ vars.FOOTER_HERO || 'warrior' }}" --stats stats.json -o footer.svg
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add header.svg footer.svg
+          git diff --cached --quiet || git commit -m "Update footer stats"
+          git push
