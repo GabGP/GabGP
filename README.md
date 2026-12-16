@@ -14,8 +14,6 @@ I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). 
 
 Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side.
 
-I'm looking for a junior full stack, backend or data role, remote or in Guatemala City.
-
 ## Projects
 
 | Project | What it is | Stack |
