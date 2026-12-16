@@ -12,7 +12,7 @@ Software Engineer · Full Stack, Backend & Data · Guatemala City
 
 I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). I build full stack apps and data pipelines. What I enjoy most is backend and systems work: data models, APIs, concurrency, performance.
 
-Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side. <img src="https://raw.githubusercontent.com/GabGP/GabGP/HEAD/ferris_64.gif" alt="Ferris the crab" height="48" align=center>
+Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side.
 
 I'm looking for a junior full stack, backend or data role, remote or in Guatemala City.
 
@@ -61,7 +61,13 @@ I'm looking for a junior full stack, backend or data role, remote or in Guatemal
 <img src="https://skillicons.dev/icons?i=angular,react,ts,js,html,css" alt="Angular, React, TypeScript, JavaScript, HTML, CSS" />
 
 **Data and cloud**<br>
-<img src="https://skillicons.dev/icons?i=mysql,sqlite,gcp,aws,azure" alt="MySQL/MariaDB, SQLite, Google Cloud, AWS, Azure" />
+<img src="icons/sqlserver-dark.svg" width="48" alt="SQL Server" />
+<img src="https://skillicons.dev/icons?i=mysql" width="48" alt="MySQL/MariaDB" />
+<img src="https://skillicons.dev/icons?i=sqlite" width="48" alt="SQLite" />
+<img src="icons/bigquery-dark.svg" width="48" alt="BigQuery" />
+<img src="https://skillicons.dev/icons?i=aws" width="48" alt="AWS" />
+<img src="https://skillicons.dev/icons?i=azure" width="48" alt="Azure" />
+<img src="https://skillicons.dev/icons?i=gcp" width="48" alt="Google Cloud" />
 
 **DevOps**<br>
 <img src="https://skillicons.dev/icons?i=docker,githubactions,git,linux" alt="Docker, GitHub Actions, Git, Linux" />
@@ -71,3 +77,7 @@ I'm looking for a junior full stack, backend or data role, remote or in Guatemal
 ## A bit more about me
 
 I speak Spanish (native), English (C1) and German (C1). Away from the keyboard I'm usually at a concert, traveling, or deep into a dark fantasy ARPG or a roguelike.
+
+<p align="center">
+  <img src="footer.svg" alt="A knight dozing by a campfire while Ferris the crab paces nearby: thanks for stopping by, traveler" width="100%" />
+</p>
