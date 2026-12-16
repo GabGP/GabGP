@@ -10,7 +10,7 @@
 
 I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). I build full stack apps and data pipelines. What I enjoy most is backend and systems work: data models, APIs, concurrency, performance.
 
-Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side. <img src="ferris_64.gif" alt="Ferris the crab" height="48" align=center>
+Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side.
 
 ## Projects
 
