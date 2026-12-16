@@ -1,8 +1,6 @@
 <div align="center">
 
-# Gabriel García
-
-Software Engineer · Full Stack, Backend & Data · Guatemala City
+<img src="header.svg" alt="Gabriel García · Software Engineer · Full Stack, Backend & Data" width="100%" />
 
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&pause=1200&color=58A6FF&center=true&vCenter=true&width=600&lines=Java+%C2%B7+Node.js+%C2%B7+Angular+%C2%B7+React+%C2%B7+SQL;TypeScript+%C2%B7+Python+%C2%B7+C%23+%C2%B7+ASP.NET+Core;SQL+Server+%C2%B7+MySQL+%C2%B7+SQLite+%C2%B7+BigQuery;Docker+%C2%B7+GitHub+Actions+%C2%B7+AWS+%C2%B7+Azure+%C2%B7+GCP" alt="Java, Node.js, Angular, React, SQL, TypeScript, Python, C#, ASP.NET Core, SQL Server, MySQL, SQLite, BigQuery, Docker, GitHub Actions, AWS, Azure, GCP" />
 
@@ -12,7 +10,7 @@ Software Engineer · Full Stack, Backend & Data · Guatemala City
 
 I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). I build full stack apps and data pipelines. What I enjoy most is backend and systems work: data models, APIs, concurrency, performance.
 
-Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side.
+Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side. <img src="ferris_64.gif" alt="Ferris the crab" height="48" align=center>
 
 ## Projects
 
