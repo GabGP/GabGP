@@ -74,5 +74,5 @@ Right now I'm building a sales and invoicing app with C#, ASP.NET Core and SQL S
 I speak Spanish (native), English (C1) and German (C1). Away from the keyboard I'm usually at a concert, traveling, or deep into a dark fantasy ARPG or a roguelike.
 
 <p align="center">
-  <img src="footer.svg" alt="A knight dozing by a campfire while Ferris the crab paces nearby: thanks for stopping by, traveler" width="100%" />
+  <img src="footer.svg" alt="A knight dozing by a campfire while Ferris the crab and the Go gopher take turns visiting through a portal: thanks for stopping by" width="100%" />
 </p>

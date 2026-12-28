@@ -1,25 +1,20 @@
+import math
 import random
+import numpy as np
 import pix
-from pix import Canvas, Sprite, Anim, text_svg, GW, BAYER, rgb, flipped
-from scene_lib import (flames, embers, stars, bat, JACQUARD, SILK, FERRIS)
+from pix import Canvas, Sprite, Anim, text_svg, GW, BAYER, rgb
+from scene_lib import (embers, stars, bat, JACQUARD, SILK)
+from castle import castle
+from figures import knight, bonfire, logs, dead_tree, planted_sword, lantern, dragon, portal
+from visitors import ferris, gopher, lit_from
+from light import night_sky, moon, ridges, pool, ground_shadow, layers, shimmer, water
 
-H = 130
+H = 150
 pix.GH = H  # wrap() reads this
 
 
 def C():
     return Canvas(GW, H)
-
-
-def sky(cv, bands, y0, y1):
-    cols = [rgb(c) for c in bands]
-    n = len(cols) - 1
-    for y in range(y0, y1):
-        t = (y - y0) / max(1, (y1 - y0 - 1)) * n
-        i = min(int(t), n - 1)
-        f = max(0.0, (t - i - .7) / .3)
-        for x in range(GW):
-            cv.a[y, x] = (*(cols[i + 1] if f > BAYER[y % 4, x % 4] else cols[i]), 255)
 
 
 def line(cv, x0, y0, x1, y1, c, w=1):
@@ -39,31 +34,6 @@ def line(cv, x0, y0, x1, y1, c, w=1):
             err += dx; y0 += sy
 
 
-def branch(cv, x, y, ang, length, w, depth, rnd, col, tips):
-    import math
-    x2 = x + math.cos(ang) * length
-    y2 = y - math.sin(ang) * length
-    line(cv, x, y, x2, y2, col, w)
-    if depth == 0 or length < 4:
-        tips.append((int(x2), int(y2)))
-        return
-    for _ in range(2 if rnd.random() < .8 else 3):
-        branch(cv, x2, y2, ang + rnd.uniform(-.9, .9), length * rnd.uniform(.55, .78), max(1, w - 1), depth - 1, rnd, col, tips)
-
-
-def glow(an, cx, cy, r, color, period=2.2, lo=.35, hi=.9):
-    ov = C()
-    for y in range(max(0, int(cy - r)), min(H, int(cy + r) + 1)):
-        for x in range(max(0, int(cx - r)), min(GW, int(cx + r) + 1)):
-            d = ((x - cx) ** 2 + ((y - cy) * 1.5) ** 2) ** .5 / r
-            if (1 - d) > BAYER[y % 4, x % 4] + .55:
-                ov.px(x, y, color)
-    name = an.uid('g')
-    an.css.append(f'@keyframes {name}{{0%,100%{{opacity:{lo}}}40%{{opacity:{hi}}}70%{{opacity:{(lo + hi) / 2:.2f}}}}}'
-                  f'.{name}{{animation:{name} {period}s steps(4) infinite}}')
-    return f'<g class="{name}">{ov.paths()}</g>'
-
-
 def drifting(an, cv_wide, period, opacity, reverse=False):
     name = an.uid('f')
     a, b = (0, -GW) if not reverse else (-GW, 0)
@@ -72,96 +42,10 @@ def drifting(an, cv_wide, period, opacity, reverse=False):
     return f'<g opacity="{opacity}"><g class="{name}">{cv_wide.paths()}</g></g>'
 
 
-def chain(cv, x, y0, length, c1='#4a4752', c2='#25232b'):
-    for i, y in enumerate(range(y0, y0 + length, 3)):
-        if i % 2 == 0:
-            cv.rect(x, y, 2, 3, c1); cv.px(x, y + 1, c2)
-        else:
-            cv.rect(x, y, 1, 3, c1); cv.px(x + 1, y + 1, c2)
-
-
 CROW = [Sprite(['....kk..', '...kekkg', '..kkkk..', '.kkkkk..', 'kkkkk...', '..k.k...'],
                {'k': '#050507', 'e': '#7a1d1d', 'g': '#3a3a40'}),
         Sprite(['........', '....kk.g', '...kekg.', '.kkkkk..', 'kkkkk...', '..k.k...'],
                {'k': '#050507', 'e': '#7a1d1d', 'g': '#3a3a40'})]
-CAGE = Sprite([
-    '....kkk....',
-    '...kbbbk...',
-    '..kb.b.bk..',
-    '.kkkkkkkkk.',
-    '.k.b.b.b.k.',
-    '.k.b.b.b.k.',
-    '.k.bsss.bk.',
-    '.k.sesesbk.',
-    '.k.bsssbbk.',
-    '.k.b.s.b.k.',
-    '.k.b.b.b.k.',
-    '.k.b.b.b.k.',
-    '.kkkkkkkkk.',
-    '..k.....k..',
-], {'k': '#2c2b33', 'b': '#3f3e48', 's': '#cfc8b8', 'e': '#14121a'})
-
-
-def finish_sprite(layer, rim='#c86a2c', outline='#0b0a0f', rim_skip=()):
-    """Add a fire-side rim light (right edges) and a dark outline around a layer."""
-    a = layer.a
-    h, w = a.shape[:2]
-    out = Canvas(w, h)
-    out.a = a.copy()
-    for y in range(h):
-        for x in range(w):
-            if a[y, x, 3] and (x + 1 >= w or not a[y, x + 1, 3]) and tuple(a[y, x, :3]) not in rim_skip:
-                out.a[y, x, :3] = rgb(rim)
-    for y in range(h):
-        for x in range(w):
-            if a[y, x, 3]:
-                continue
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                xx, yy = x + dx, y + dy
-                if 0 <= xx < w and 0 <= yy < h and a[yy, xx, 3]:
-                    out.a[y, x] = (*rgb(outline), 255)
-                    break
-    return out
-
-
-def thick(cv, pts, c, w):
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-        for k in range(w):
-            line(cv, x0, y0 + k, x1, y1 + k, c)
-
-
-def warrior(an, x, ground):
-    """Original heavy knight resting by the fire, greatsword planted in front of him."""
-    W_, H_ = 32, 34
-    M, L, D = '#3a3d48', '#5d6170', '#25272f'
-    body = Canvas(W_, H_)
-    # greatsword behind him
-    body.rect(26, 12, 1, 22, '#c2c6cf'); body.rect(27, 12, 1, 22, '#8f949f')
-    body.rect(23, 11, 8, 1, '#7a5a2a'); body.rect(26, 6, 2, 5, '#3a2414'); body.rect(26, 5, 2, 1, '#b0883e')
-    # cape
-    body.poly_fill([(5, 12), (12, 11), (11, 34), (0, 34), (1, 28), (3, 31), (2, 24)], '#4a1414')
-    for (xx, yy) in ((1, 33), (4, 33), (7, 33), (2, 30)):
-        body.px(xx, yy, '#2a0b0b')
-    # legs (thigh to knee, shin to foot)
-    thick(body, [(10, 25), (22, 21)], M, 4)
-    thick(body, [(21, 22), (23, 31)], D, 3)
-    body.rect(21, 31, 6, 2, D); body.rect(21, 31, 6, 1, M)
-    # torso
-    body.rect(8, 13, 10, 12, M); body.rect(9, 14, 2, 9, L); body.rect(8, 21, 10, 2, '#4a3420')
-    # arm resting on the knee
-    thick(body, [(15, 14), (21, 20)], L, 2); body.rect(20, 19, 3, 3, D)
-    body = finish_sprite(body, rim_skip=(rgb('#8f949f'), rgb('#c2c6cf'), rgb('#7a5a2a'), rgb('#3a2414'), rgb('#b0883e')))
-    head = Canvas(W_, H_)
-    head.rect(9, 3, 9, 10, M); head.rect(9, 3, 9, 1, L); head.rect(10, 4, 2, 8, L)
-    head.rect(12, 7, 6, 1, '#0b0a0f'); head.px(16, 9, '#0b0a0f'); head.px(16, 10, '#0b0a0f')
-    head.rect(12, 2, 4, 1, '#7a1e1e'); head.rect(11, 1, 3, 1, '#7a1e1e')
-    head = finish_sprite(head, rim_skip=(rgb('#0b0a0f'), rgb('#7a1e1e')))
-    n = an.uid('dz')
-    an.css.append(f'@keyframes {n}{{0%,55%{{transform:translateY(0)}}62%,88%{{transform:translateY(1px)}}100%{{transform:translateY(0)}}}}'
-                  f'.{n}{{animation:{n} 6s steps(1,end) infinite}}')
-    y0 = ground - H_ + 1
-    return (f'<g transform="translate({x} {y0})">{body.paths()}'
-            f'<g class="{n}">{head.paths()}</g></g>')
 
 SAMPLE = {'total': 1922, 'week': 23, 'days30': [0, 3, 5, 0, 1, 8, 2, 0, 0, 4, 6, 1, 0, 2, 7, 3, 0, 1, 0, 5, 9, 2, 0, 0, 3, 4, 1, 6, 2, 3]}
 
@@ -184,88 +68,37 @@ def scene_d(variant='base', stats=None):
     light = {0: .35, 1: .7, 2: 1.0, 3: 1.1}[tier]
     an = Anim()
     cv = C()
-    ground = 112
-    rnd = random.Random(21)
+    ground, shore = 132, 112
 
     # sky, moon, distant land
-    sky(cv, ['#060609', '#0b0b11', '#111118', '#17161e'], 0, ground + 8)
-    mx, my = 300, 44
-    cv.tint_dither(mx, my, 40, '#1c1c26', .9, mask=lambda x, y: y < ground)
-    cv.disc(mx, my, 14, '#d9d5c9')
-    for y in range(my - 14, my + 15):
-        for x in range(mx - 14, mx + 15):
-            if ((x - mx) ** 2 + (y - my) ** 2) ** .5 <= 14 and ((x - mx - 6) ** 2 + (y - my + 1) ** 2) ** .5 > 14:
-                cv.px(x, y, '#a9a598')
-    for (x, y, r) in ((3, -4, 2.2), (6, 4, 1.6), (-2, 6, 1.2), (8, -1, 1.0)):
-        cv.disc(mx + x, my + y, r, '#bdb8aa')
-    cv.poly_fill([(0, 96), (50, 84), (95, 92), (150, 80), (205, 90), (260, 78), (320, 88), (370, 80), (420, 90),
-                  (420, ground + 8), (0, ground + 8)], '#111118')
-    cv.poly_fill([(84, 104), (136, 68), (148, 68), (204, 104)], '#131118')
-    cv.rect(137, 68, 11, 1, '#2a0f0c')
-    for (x, y) in ((141, 69), (140, 70), (140, 71), (139, 72), (139, 73), (138, 75), (137, 76), (136, 78)):
-        cv.px(x, y, '#6a1a10')
-    # castle with spires, the moon behind it
-    K = '#09090d'
-    cv.rect(248, 74, 92, ground + 8 - 74, K)
-    for x in range(248, 340, 5):
-        cv.rect(x, 71, 3, 3, K)
-    for (tx, tw, top) in ((242, 12, 58), (268, 14, 44), (296, 10, 52), (318, 16, 40), (338, 10, 62)):
-        cv.rect(tx, top, tw, ground + 8 - top, K)
-        cv.poly_fill([(tx - 1, top), (tx + tw / 2, top - tw * 1.8), (tx + tw + 1, top)], K)
-    cv.rect(325, 6, 1, 8, K); cv.rect(275, 14, 1, 7, K)
-    for x in range(236, 352):
-        col = cv.a[:, x]
-        for y in range(1, ground):
-            if tuple(col[y, :3]) == rgb(K) and tuple(col[y - 1, :3]) != rgb(K):
-                cv.px(x, y, '#1d1d26'); break
+    mx, my = 304, 58
+    night_sky(cv, mx, my, shore, ground + 8)
+    moon(cv, mx, my)
+    ridges(cv, shore, ground + 8)
+    keep, glass, pole = castle(cv, shore, mx, my)
 
-    # dead tree (left) with a hanging cage
-    tips = []
-    trunk = '#060608'
-    for k in range(5):
-        line(cv, 46 + k, ground, 44 + k, 70, trunk)
-    branch(cv, 47, 70, 2.0, 22, 3, 4, rnd, trunk, tips)
-    branch(cv, 47, 74, 0.9, 26, 3, 4, rnd, trunk, tips)
-    branch(cv, 46, 62, 1.5, 18, 2, 3, rnd, trunk, tips)
-    line(cv, 49, 80, 84, 70, trunk, 2)  # the branch that holds the cage
-    for (x, y) in ((40, 112), (54, 112), (36, 111), (58, 111)):
-        line(cv, 47, 108, x, y, trunk)
-
-    # graveyard (right): stones, crosses, swords in the ground
-    def stone(x, w, h):
-        cv.rect(x, ground - h, w, h, '#26252d'); cv.rect(x + 1, ground - h - 1, w - 2, 1, '#26252d')
-        cv.rect(x, ground - h, 1, h, '#34333d'); cv.rect(x + 2, ground - h + 3, w - 4, 1, '#1a1920')
-
-    def cross(x, h):
-        cv.rect(x, ground - h, 2, h, '#22212a'); cv.rect(x - 3, ground - h + 3, 8, 2, '#22212a')
-        cv.px(x, ground - h, '#30303a')
-
-    def sword(x, h, lean=0, base=None):
-        base = ground if base is None else base
-        for i in range(h):
-            cv.px(x + (lean * i) // h, base - i, '#7d808a')
-        top = base - h
-        tx = x + (lean * (h - 1)) // h  # hilt sits right on top of the blade
-        cv.rect(tx - 2, top, 5, 1, '#5a4528'); cv.rect(tx, top - 3, 1, 3, '#3a2414')
-        cv.px(tx, top - 4, '#8a6a34')
-
+    # dead tree (left) with a hanging lantern
+    dead_tree(cv, 47, ground)
 
     # ground: uneven, layered, Noita-like
-    import math
     r2 = random.Random(77)
     hgt, h = [], 0.0
     for x in range(GW):
         h += r2.uniform(-1.1, 1.1); h *= .9
         hgt.append(h)
     sm = [sum(hgt[max(0, x - 2):x + 3]) / len(hgt[max(0, x - 2):x + 3]) for x in range(GW)]
-    zones = ((144, 216), (222, 400))
+    zones = ((128, 212),)
     def wflat(x):
         d = min([0 if a <= x <= b else min(abs(x - a), abs(x - b)) for a, b in zones])
         return max(0.0, 1 - d / 10)
     raw = [sm[x] * 3.2 + 3.5 * math.sin(x / 21.0) + 2.0 * math.sin(x / 7.3 + 1.7) for x in range(GW)]
     G = [int(round(ground + raw[x] * (1 - wflat(x)))) for x in range(GW)]
+    # right bank: only ever rises above the path, so the visitors always have ground under them
+    for x in range(213, GW):
+        k = min(1.0, (x - 212) / 16)
+        G[x] = ground - int(round(k * max(0.0, 2.2 + 2.6 * math.sin(x / 15.0) + 1.7 * math.sin(x / 6.1 + 2) + sm[x] * 1.4)))
     for x in range(1, GW - 1):
-        if (1 - wflat(x)) > .9 and r2.random() < .12:
+        if x < 213 and (1 - wflat(x)) > .9 and r2.random() < .12:
             G[x] += r2.choice((-1, 1))
     vn = [[r2.random() for _ in range(GW // 4 + 2)] for _ in range(H // 2 + 2)]
     def noise(x, y):
@@ -293,32 +126,22 @@ def scene_d(variant='base', stats=None):
     for _ in range(40):
         x = r2.randint(0, GW - 3); y = G[x] + r2.randint(3, 14)
         cv.rect(x, y, 2, 1, '#2c282e'); cv.px(x, y + 1, '#0e0c0f')
-    for (x, h, lean) in ((104, 9, 0), (118, 12, 1), (236, 8, -1), (406, 10, 1)):
-        sword(x, h, lean, G[x] + 1)
+    planted_sword(cv, 100, G[100] + 1, 9)
+    planted_sword(cv, 118, min(G[118], G[119]) + 1, 13, cloth=True)
+    lone = C()  # stands in front of the lake, lit by the moon
+    planted_sword(lone, 402, G[402] + 1, 15, light='#8f97ad')
     fx = 200
     cv.tint_dither(fx, ground, 120 * light, '#1e1614', .9, mask=lambda x, y: y >= G[x])
     cv.tint_dither(fx, ground, 64 * light, '#33221a', 1.0, mask=lambda x, y: y >= G[x])
-    cv.tint_dither(fx, ground - 10, 80, '#1a1316', .7, mask=lambda x, y: y < G[x] and cv.a[y, x, 3] and tuple(cv.a[y, x, :3]) != rgb(K))
-    for i in range(16):
-        cv.px(fx - 9 + i, ground - 1 - i // 5, '#3d2617'); cv.px(fx - 9 + i, ground - i // 5, '#21140c')
-        cv.px(fx + 9 - i, ground - 1 - i // 5, '#4a2e1b'); cv.px(fx + 9 - i, ground - i // 5, '#21140c')
-    for sx in (-12, -7, 7, 12):
-        cv.rect(fx + sx - 1, ground - 1, 3, 2, '#3f3c44'); cv.px(fx + sx - 1, ground - 1, '#5a5662')
+    lit = np.array([[y >= G[x] for x in range(GW)] for y in range(H)])  # the ground itself
+    logs(cv, fx, ground, {0: 7, 1: 7, 2: 9, 3: 11}[tier])
 
-    # chains from the top edge
-
-    # title with thorny rules
-    t, tx, tw = text_svg('Thanks for stopping by, traveler', JACQUARD, 60, 22, '#ddd6c6', '#3a0b0b')
-    for (a, b) in ((int(tx - 36), int(tx - 10)), (int(tx + tw + 10), int(tx + tw + 36))):
-        for x in range(a, b):
-            cv.px(x, 17, '#5a5560')
-            if (x - a) % 6 == 0:
-                cv.px(x, 16, '#5a5560'); cv.px(x + 3, 18, '#5a5560')
+    # title
+    t, _, _ = text_svg('Thanks for stopping by', JACQUARD, 60, 22, '#ddd6c6', '#3a0b0b')
 
     # fog: two wide, repeating, dithered layers
     def fog(seed, y0, y1, density):
         w = C(); w.w = GW * 2
-        import numpy as np
         w.a = np.zeros((H, GW * 2, 4), np.uint8)
         r = random.Random(seed)
         bumps = [(r.uniform(0, GW), r.uniform(18, 50)) for _ in range(7)]
@@ -331,75 +154,72 @@ def scene_d(variant='base', stats=None):
                     w.a[y, x] = (*rgb('#2c2c36'), 255)
         return w
 
-    # clouds crossing the moon
-    clouds = fog(5, 34, 52, .55)
+    # the lake lies between the far shore and the foreground
+    lake = np.zeros((H, GW), bool)
+    for y in range(shore, H):
+        for x in range(int(232 - (y - shore) * 1.1), GW):
+            lake[y, x] = y < G[x]
 
     body = cv.paths()
-    body += stars(an, 40, 4, 64, 13, colors=('#8f8b9c', '#d6d1c4', '#5d5a6b'))
-    # castle windows (dim red)
+    body += water(an, cv, lake, shore, mx, glass)
+    body += lone.paths()
+    # contact shadows where things meet the ground, plus long soft ones pointing away from the fire
+    touch = [ground_shadow(H, G, foot, 0, d) for foot, d in (((150, 180), 1), ((37, 58), 1), ((99, 102), .8), ((117, 120), .8),
+                                                              ((401, 404), .9), ((129, 134), .8), ((188, 212), .5))]
+    body += layers(np.maximum.reduce(touch), '#000000', .24)
+    if tier:
+        # firelight spilling over the ground
+        body += layers(pool(H, fx, ground, 60 + 50 * light, 13, lit, 1.1), '#c0662a', .07, 4)
+        cast = []
+        for k in (.85, 1.12):  # two lengths, swapped as the flames move
+            long = [ground_shadow(H, G, (x0, x1), reach * light * k, d, dep) for x0, x1, reach, d, dep in
+                    ((150, 180, -50, 1, 7), (99, 102, -15, .7, 4), (117, 120, -18, .75, 4), (401, 404, 9, .5, 4))]
+            cast.append(layers(np.maximum.reduce(long), '#000000', .24))
+        body += shimmer(an, cast, 1.9, .45)
+    behind = keep.copy()  # no stars in front of the castle or the moon
+    behind[my - 18:my + 19, mx - 18:mx + 19] = True
+    body += stars(an, 30, 6, 66, 13, hidden=behind, colors=('#8f8b9c', '#d6d1c4', '#5d5a6b'))
+    # castle windows (candlelight)
     win = C()
-    for (x, y) in ((272, 60), (300, 64), (322, 52), (258, 86), (284, 92), (330, 82), (310, 96)):
-        win.rect(x, y, 1, 2, '#b8402a')
+    for (x, y) in glass:
+        win.px(x, y, '#a06a36' if (x + y) % 4 else '#c08a4c')
     n = an.uid('win')
-    an.css.append(f'@keyframes {n}{{0%,100%{{opacity:.9}}40%{{opacity:.5}}43%{{opacity:1}}70%{{opacity:.7}}}}.{n}{{animation:{n} 3s steps(1,end) infinite}}')
+    an.css.append(f'@keyframes {n}{{0%,100%{{opacity:.9}}40%{{opacity:.6}}43%{{opacity:1}}70%{{opacity:.75}}}}.{n}{{animation:{n} 3s steps(1,end) infinite}}')
     body += f'<g class="{n}">{win.paths()}</g>'
-    body += drifting(an, clouds, 70, .25)
     # distant lightning: a rare flash over the sky
     n = an.uid('l')
     an.css.append(f'@keyframes {n}{{0%,90%,93%,95%,100%{{opacity:0}}91%{{opacity:.22}}94%{{opacity:.12}}}}.{n}{{animation:{n} 11s steps(1,end) infinite}}')
     body += f'<rect class="{n}" width="{GW}" height="{ground}" fill="#9aa3c0"/>'
-    body += bat(an, 34, 16, 0, 6) + bat(an, 50, 21, 9, 4)
-    # swaying chains from the top edge
-    for i, (x, ln) in enumerate(((6, 30), (20, 18), (398, 24), (412, 36))):
-        ch = C(); chain(ch, x, 0, ln)
-        if ln == 36:
-            ch.rect(x - 1, ln, 4, 2, '#4a4752'); ch.px(x + 2, ln + 2, '#4a4752')
-        n = an.uid('ch')
-        an.css.append(f'@keyframes {n}{{0%,100%{{transform:translateX(0)}}25%{{transform:translateX(1px)}}75%{{transform:translateX(-1px)}}}}'
-                      f'.{n}{{animation:{n} {3 + i * .7:.1f}s steps(1,end) infinite;animation-delay:-{i * .9:.1f}s}}')
-        body += f'<g class="{n}">{ch.paths()}</g>'
-    # volcano crater glow
-    vg = C()
-    vg.rect(138, 67, 9, 1, '#c2401a'); vg.rect(140, 66, 5, 1, '#e0702a')
-    for (x, y) in ((141, 69), (140, 71), (139, 73), (137, 76)):
-        vg.px(x, y, '#d2541f')
-    n = an.uid('vo')
-    an.css.append(f'@keyframes {n}{{0%,100%{{opacity:.55}}50%{{opacity:1}}}}.{n}{{animation:{n} 3.2s steps(3) infinite}}')
-    body += f'<g class="{n}">{vg.paths()}</g>'
+    body += bat(an, 50, 21, 9, 4)
     # tattered banner on the tallest spire
-    BAN = {'r': '#5e1414', 'd': '#3a0c0c'}
+    BAN = {'r': '#4a1a20', 'd': '#331319'}
     banner = [Sprite(['rrrrrr', 'rrrrr.', 'rdrrrr', 'rrdr..', 'r.r...'], BAN),
               Sprite(['rrrrr.', 'rrrrrr', 'rrdrr.', 'rdrr.r', '.r.r..'], BAN)]
-    body += an.frames(banner, 326, 6, .45)
+    body += an.frames(banner, pole[0] + 1, pole[1], .45)
     # a dragon crossing the sky now and then
-    DR = {'k': '#050508', 'e': '#a8321c'}
-    dragon = [Sprite(['......k...........', '.....kk...........', '....kkk.......kk..', 'kkkkkkkkkkkkkkkke.',
-                      '..k.kkkkkkk...k...', '.......kk.........'], DR),
-              Sprite(['..................', '..................', '..............kk..', 'kkkkkkkkkkkkkkkke.',
-                      '..k.kkkkkkk...k...', '....kkk...........', '.....kk...........', '......k...........'], DR)]
-    dragon = [flipped(d) for d in dragon]
+    wings = dragon()
+    an.css.append(f'@keyframes flap{{0%{{opacity:1}}{100 / len(wings):.4f}%{{opacity:0}}100%{{opacity:0}}}}')
+    flap = ''.join(f'<g style="animation:flap 1.6s steps(1,end) infinite;animation-delay:-{k * 1.6 / len(wings):.2f}s">{w.paths()}</g>'
+                   for k, w in enumerate(wings))
     n = an.uid('dr')
     an.css.append(f'@keyframes {n}{{0%{{transform:translate(440px,0)}}35%{{transform:translate(-30px,6px)}}100%{{transform:translate(-30px,6px)}}}}'
                   f'.{n}{{animation:{n} 30s steps(235) infinite;animation-delay:-4s}}')
-    body += f'<g class="{n}">{an.frames(dragon, 0, 28, .3)}</g>'
-    # crow on the tree and swaying cage
-    body += an.frames(CROW + [CROW[0]] * 6, 26, 44, .5)
-    n = an.uid('sw')
-    an.css.append(f'@keyframes {n}{{0%,100%{{transform:translateX(0)}}50%{{transform:translateX(2px)}}}}.{n}{{animation:{n} 4s steps(2) infinite}}')
+    body += f'<g class="{n}"><g transform="translate(0 19)">{flap}</g></g>'
+    above = np.array([[y < G[x] for x in range(GW)] for y in range(H)])
+    # crow on the tree, and the lantern
+    body += an.frames(CROW + [CROW[0]] * 6, 26, 64, .5)
     lan = C()
-    chain(lan, 80, 71, 10)
-    LANT = Sprite(['..kkk..', '.kmmmk.', 'kkkkkkk', 'kbyyybk', 'kbywybk', 'kbyyybk', 'kbyyybk', 'kkkkkkk', '..kkk..'],
-                  {'k': '#1d1c22', 'm': '#3b3a44', 'b': '#3b3a44', 'y': '#e9a23b', 'w': '#fff0b0'})
-    lan.stamp(LANT, 77, 81)
-    halo = C()
-    for y in range(72, 100):
-        for x in range(64, 98):
-            d = ((x - 80.5) ** 2 + ((y - 85) * 1.3) ** 2) ** .5 / 16
-            if (1 - d) > BAYER[y % 4, x % 4] + .45 and not (77 <= x <= 83 and 81 <= y <= 89):
-                halo.px(x, y, '#3a2a18')
+    lan.rect(80, 92, 1, 8, '#4a4752')  # chain: hooked over the branch, straight down to the ring
+    for y in (94, 96, 98):
+        lan.px(80, y, '#25232b')
     g2 = an.uid('lg')
-    an.css.append(f'@keyframes {g2}{{0%,100%{{opacity:.5}}35%{{opacity:.85}}60%{{opacity:.65}}}}.{g2}{{animation:{g2} 1.7s steps(3) infinite}}')
-    body += f'<g class="{n}"><g class="{g2}">{halo.paths()}</g>{lan.paths()}</g>'
+    an.css.append(f'@keyframes {g2}{{0%,100%{{opacity:.7}}35%{{opacity:1}}60%{{opacity:.8}}}}.{g2}{{animation:{g2} 1.7s steps(3) infinite}}')
+    # its light: a soft globe in the air and a pool on the ground below
+    body += f'<g class="{g2}">{layers(pool(H, 80, G[80] + 1, 30, 9, lit), "#c9752c", .1)}</g>'
+    frame, candle = lantern()
+    lan.stamp(frame, 76, 99)
+    body += (f'<g class="{g2}">{layers(pool(H, 80, 108, 24, 22, above), "#d98634", .075, 4)}</g>'
+             f'{lan.paths()}{an.frames(candle, 76, 99, .17)}')
     # glowing messages on the ground (soapstone-style runes)
     if 'runes' in V:
         glyphs = [((0, 0), (1, 0), (2, 0), (1, -1)), ((0, 0), (2, 0), (1, -1), (1, -2)), ((0, 0), (1, 0), (0, -1), (2, -1)),
@@ -419,61 +239,88 @@ def scene_d(variant='base', stats=None):
             dur = rr.uniform(2.2, 3.6)
             an.css.append(f'@keyframes {nn}{{0%,100%{{opacity:.35}}50%{{opacity:1}}}}.{nn}{{animation:{nn} {dur:.1f}s steps(3) infinite;animation-delay:-{rr.uniform(0, dur):.1f}s}}')
             body += f'<g class="{nn}">{g.paths()}</g>'
-    rn = C()
-    for (x0, y0) in (() if 'runes' in V else ((132, 0), (262, 0))):
-        gy = ground - 1
-        for (dx, dy) in ((0, 0), (1, 0), (3, 0), (5, 0), (6, 0), (8, 0), (2, -1), (6, -1)):
-            rn.px(x0 + dx, gy + dy + 1, '#d9822b')
-    n2 = an.uid('rn')
-    an.css.append(f'@keyframes {n2}{{0%,100%{{opacity:.25}}50%{{opacity:1}}}}.{n2}{{animation:{n2} 2.8s steps(4) infinite}}')
-    body += f'<g class="{n2}">{rn.paths()}</g>'
-    # a glowing flask beside the knight
-    FL = Sprite(['.c.', '.n.', 'ooo', 'oyo', 'ooo'], {'c': '#6b4a2a', 'n': '#5d6070', 'o': '#d96a22', 'y': '#ffd27a'})
-    body += FL.svg(146, ground - 5)
-    # Ferris arrives through a portal that only exists while he uses it
-    import math
+    # a small lantern on the ground beside the knight
+    frame, candle = lantern(standing=True)
+    ly = G[131] - 7
+    body += f'<g class="{g2}">{layers(pool(H, 131.5, ly + 5, 15, 12), "#d98634", .08, 4)}</g>'
+    body += frame.svg(129, ly) + an.frames(candle, 129, ly, .19)
+    # Ferris and the gopher take turns: each arrives through a portal that only exists while one of them uses it
     T, D = 40, 140
-    PX, PY, RX, RY = 382, ground - 15, 9, 14
-    n_fe, n_fl, n_po = an.uid('fe'), an.uid('fl'), an.uid('po')
+    PX, RX, RY = 382, 10, 16
+    PY = G[PX] - RY
+    n_fl, n_po, n_pl = an.uid('fl'), an.uid('po'), an.uid('pl')
     an.css.append(
-        f'@keyframes {n_fe}{{0%,8%{{transform:translateX(0);opacity:0}}8.5%{{opacity:.5}}9%{{transform:translateX(0);opacity:1}}'
-        f'12%{{transform:translateX(0)}}34%{{transform:translateX(-{D}px)}}60%{{transform:translateX(-{D}px)}}'
-        f'80%{{transform:translateX(0);opacity:1}}81%{{opacity:.5}}81.5%,100%{{transform:translateX(0);opacity:0}}}}'
-        f'.{n_fe}{{animation:{n_fe} {T}s steps({D}) infinite}}'
         f'@keyframes {n_fl}{{0%,7%{{opacity:0}}8%{{opacity:1}}10%,79.5%{{opacity:0}}81%{{opacity:1}}83%,100%{{opacity:0}}}}'
         f'.{n_fl}{{animation:{n_fl} {T}s steps(1,end) infinite}}'
-        f'@keyframes {n_po}{{0%,4%{{transform:scale(.05);opacity:0}}4.1%{{transform:scale(.05);opacity:1}}7%,84%{{transform:scale(1);opacity:1}}'
-        f'87%{{transform:scale(.05);opacity:1}}87.1%,100%{{transform:scale(.05);opacity:0}}}}'
-        f'.{n_po}{{transform-box:fill-box;transform-origin:50% 50%;animation:{n_po} {T}s steps(5) infinite}}')
-    fl = C()
-    for y in range(PY - RY, PY + RY + 1):
-        for x in range(PX - RX, PX + RX + 1):
-            e = ((x - PX) / RX) ** 2 + ((y - PY) / RY) ** 2
-            if e <= 1.0 and (e > .55 or (1 - e) > BAYER[y % 4, x % 4] + .3):
-                fl.px(x, y, '#e8fbff' if e > .55 else '#7fd4ff')
-    pf = []
-    for f in range(6):
-        sp = C()
-        for y in range(PY - RY - 1, PY + RY + 2):
-            for x in range(PX - RX - 1, PX + RX + 2):
-                e = ((x - PX) / RX) ** 2 + ((y - PY) / RY) ** 2
-                ang = (math.atan2(y - PY, x - PX) + f * math.pi / 3) % (2 * math.pi)
-                if .62 <= e <= 1.0:
-                    sp.px(x, y, ['#9fe6ff', '#4fb6e8', '#2a6fb0', '#4fb6e8'][int(ang / (math.pi / 2)) % 4])
-                elif e < .62:
-                    v = (ang * 3 + e * 6) % 1
-                    sp.px(x, y, '#0d1f3a' if v > .25 else '#173a66')
-        pf.append(sp)
-    an.css.append('@keyframes pfr{0%{opacity:1}16.667%{opacity:0}100%{opacity:0}}')
-    portal = glow(an, PX, PY, 30, '#12304f', period=2.6)
-    for k, sp in enumerate(pf):
-        portal += f'<g style="animation:pfr .9s steps(1,end) infinite;animation-delay:-{k * .15:.2f}s">{sp.paths()}</g>'
-    portal += f'<g class="{n_fl}">{fl.paths()}</g>'
-    body += f'<g class="{n_po}">{portal}</g>'
-    body += f'<g transform="translate(366 {ground - 24})"><g class="{n_fe}">{an.frames(FERRIS, 0, 0, .18)}</g></g>'
+        # it tears open as a thin line, then widens; closing is the reverse
+        f'@keyframes {n_po}{{0%,4%{{transform:scale(.1,.05);opacity:0}}4.1%{{transform:scale(.1,.05);opacity:1}}5.2%{{transform:scale(.1,1)}}'
+        f'7%,84%{{transform:scale(1);opacity:1}}85.8%{{transform:scale(.1,1)}}87%{{transform:scale(.1,.05);opacity:1}}87.1%,100%{{transform:scale(.1,.05);opacity:0}}}}'
+        f'.{n_po}{{transform-box:fill-box;transform-origin:50% 50%;animation:{n_po} {T}s steps(5) infinite}}'
+        f'@keyframes {n_pl}{{0%,4.5%{{opacity:0}}7%,84%{{opacity:1}}86.5%,100%{{opacity:0}}}}'
+        f'.{n_pl}{{animation:{n_pl} {T}s steps(5) infinite}}')
+    pf, wells, fl = portal(PX, PY, RX, RY, GW, H)
+    an.css.append(f'@keyframes pfr{{0%{{opacity:1}}{100 / len(pf):.4f}%{{opacity:0}}100%{{opacity:0}}}}')
+    # its light: a cold haze in the air, a pool on the ground, and a few drifting motes
+    n = an.uid('ph')
+    an.css.append(f'@keyframes {n}{{0%,100%{{opacity:.75}}50%{{opacity:1}}}}.{n}{{animation:{n} 2.6s steps(4) infinite}}')
+    body += (f'<g class="{n_pl}"><g class="{n}">{layers(pool(H, PX, PY, 30, 30, above), "#2f7fd0", .07, 4)}'
+             f'{layers(pool(H, PX, G[PX] + 1, 38, 11, lit, 1.1), "#3f92e0", .13, 4)}</g>'
+             f'{embers(an, PX, PY + 6, 7, 30, 41, colors=("#7cc8f5", "#2f7fd0"))}</g>')
+    swirl = ''.join(f'<g style="animation:pfr {sec}s steps(1,end) infinite;animation-delay:-{k * sec / len(pf):.2f}s">{c.paths()}</g>'
+                    for seq, sec in ((wells, 5.6), (pf, 1.2)) for k, c in enumerate(seq))
+    body += f'<g class="{n_po}">{swirl}<g class="{n_fl}">{fl.paths()}</g></g>'
+    def turn(k, prop):
+        """Keyframes for visitor `k`: their 40 s visit is one half of an 80 s loop."""
+        return ''.join(f'{at / 2 + 50 * k:g}%{{{css}}}' for at, css in prop)
+
+    calm = [n_fl, n_po, n_pl]  # with reduced motion, the still picture is taken 16 s in: Ferris at the fire, portal open
+
+    def visitor(k, x, y, parts, shadow, dist):
+        """`parts` is (frames, frame time, from, to): which drawing to show during which part of the visit."""
+        n, lamp, cold = an.uid('vi'), an.uid('vf'), an.uid('vp')
+        calm.extend((n, lamp, cold))
+        an.css.append(
+            f'@keyframes {n}{{0%{{opacity:0}}'
+            + turn(k, ((8, 'transform:translateX(0);opacity:0'), (8.5, 'opacity:.5'), (9, 'opacity:1'), (12, 'transform:translateX(0)'),
+                       (34, f'transform:translateX(-{dist}px)'), (60, f'transform:translateX(-{dist}px)'),
+                       (80, 'transform:translateX(0);opacity:1'), (81, 'opacity:.5'), (81.5, 'transform:translateX(0);opacity:0')))
+            + f'100%{{transform:translateX(0);opacity:0}}}}.{n}{{animation:{n} {2 * T}s steps({dist}) infinite}}'
+            # firelight grows on them as they come closer, the portal's as they go back
+            f'@keyframes {lamp}{{0%{{opacity:0}}' + turn(k, ((22, 'opacity:0'), (33, 'opacity:1'), (61, 'opacity:1'), (72, 'opacity:0')))
+            + f'100%{{opacity:0}}}}.{lamp}{{animation:{lamp} {2 * T}s steps(6) infinite}}'
+            f'@keyframes {cold}{{0%{{opacity:0}}' + turn(k, ((8, 'opacity:0'), (9, 'opacity:1'), (13, 'opacity:1'), (20, 'opacity:0'), (73, 'opacity:0'), (79, 'opacity:1'), (82, 'opacity:0')))
+            + f'100%{{opacity:0}}}}.{cold}{{animation:{cold} {2 * T}s steps(6) infinite}}')
+        out = ''
+        for frames, sec, a, b in parts:
+            art = (an.frames(frames, 0, 0, sec)
+                   + f'<g class="{lamp}">{an.frames([lit_from(c, -1, "#ffd79a", "#ff9a4a") for c in frames], 0, 0, sec)}</g>'
+                   + f'<g class="{cold}">{an.frames([lit_from(c, 1, "#bfe8ff", "#3f92e0") for c in frames], 0, 0, sec)}</g>')
+            if (a, b) != (0, 100):
+                m = an.uid('vs')
+                calm.append(m)
+                an.css.append(f'@keyframes {m}{{0%{{opacity:0}}{turn(k, ((a, "opacity:1"), (b, "opacity:0")))}100%{{opacity:0}}}}'
+                              f'.{m}{{animation:{m} {2 * T}s steps(1,end) infinite}}')
+                art = f'<g class="{m}">{art}</g>'
+            out += art
+        return f'<g transform="translate({x} {y})"><g class="{n}"><g opacity=".4">{shadow.paths()}</g>{out}</g></g>'
+
+    under = Canvas(44, 30)
+    for row, (x0, x1) in enumerate(((6, 30), (4, 32), (7, 29))):
+        under.rect(x0, 20 + row, x1 - x0, 1, '#000000')
+    walk, rest = ferris()
+    body += visitor(0, 364, ground - 21, [(walk, .18, 0, 34), (rest, .3, 34, 60), (walk, .18, 60, 100)], under, D)
+    under = Canvas(40, 32)
+    for row, (x0, x1) in enumerate(((7, 24), (5, 26), (8, 22))):
+        under.rect(x0, 27 + row, x1 - x0, 1, '#000000')
+    out_, rest, back = gopher()
+    body += visitor(1, 367, ground - 28, [(out_, .16, 0, 34), (rest, .4, 34, 60), (back, .16, 60, 100)], under, D)
+    an.css.append(f'@media (prefers-reduced-motion:reduce){{{",".join("." + c for c in calm)}{{animation-delay:-16s!important}}}}')
     # fire, warrior, embers
-    fw, fh, ne, gr = {0: (0, 0, 0, 22), 1: (9, 12, 6, 32), 2: (15, 20, 14, 48), 3: (21, 30, 26, 64)}[tier]
-    body += glow(an, fx, ground - 4, gr, '#3a2214' if tier else '#2a1210')
+    fw, fh, ne, gr = {0: (0, 0, 0, 22), 1: (11, 14, 6, 32), 2: (17, 24, 14, 48), 3: (23, 34, 26, 64)}[tier]
+    # warm air around the fire, breathing with it
+    n = an.uid('wa')
+    an.css.append(f'@keyframes {n}{{0%,100%{{opacity:.7}}40%{{opacity:1}}70%{{opacity:.8}}}}.{n}{{animation:{n} 2.2s steps(4) infinite}}')
+    body += f'<g class="{n}">{layers(pool(H, fx, ground - 6, gr * 1.35, gr, above), "#c0602a", .05, 4)}</g>'
     if tier == 0:
         coals = C()
         for (dx, dy) in ((-3, -2), (-1, -3), (0, -2), (2, -3), (3, -2), (1, -2)):
@@ -483,9 +330,21 @@ def scene_d(variant='base', stats=None):
         body += f'<g class="{nn}">{coals.paths()}</g>'
         body += embers(an, fx, ground - 4, 8, 40, 31, colors=('#4a4652', '#3a3640'))
     else:
-        body += an.frames(flames(4, fw, fh, 5), fx - fw // 2, ground - fh - 1, .14)
+        body += an.frames(bonfire(8, fw, fh, 5), fx - fw // 2, ground - fh - 1, .11)
         body += embers(an, fx, ground - fh + 2, ne, 40 + fh, 22)
-    body += warrior(an, 152, ground)
+    body += knight(an, 149, ground)
+    # dark foreground ridge: the nearest layer frames the scene and pushes the rest back
+    ridge = C()
+    r3 = random.Random(12)
+    v = 0.0
+    for x in range(GW):
+        v = v * .86 + r3.uniform(-1.2, 1.2)
+        side = abs(x - 205) / 205
+        y0 = int(round(144 - 7 * side ** 2 + 1.8 * math.sin(x / 17.0 + 1) + v))
+        ridge.rect(x, y0, 1, H - y0, '#070608')
+        if r3.random() < .14:
+            ridge.rect(x, y0 - r3.randint(1, 3), 1, 3, '#070608')  # dry grass
+    body += ridge.paths()
     # low fog in front
     body += drifting(an, fog(9, ground - 4, H, .5), 50, .3, reverse=True)
     body += t
@@ -515,17 +374,17 @@ def scene_d(variant='base', stats=None):
     if 'souls' in V:
         num = f"{st['total']:,}"
         bx = 12
-        t1, x0, w = hud_text(num, x_left=bx + 12, baseline=124, fill='#e9e4d6')
+        t1, x0, w = hud_text(num, x_left=bx + 12, baseline=144, fill='#e9e4d6')
         bw = int(12 + w + 6)
         box = C()
-        box.rect(bx, 114, bw, 13, '#0b0a0e')
-        box.rect(bx, 114, bw, 1, '#4a4652'); box.rect(bx, 126, bw, 1, '#26242c')
-        box.rect(bx, 114, 1, 13, '#4a4652'); box.rect(bx + bw - 1, 114, 1, 13, '#26242c')
+        box.rect(bx, 134, bw, 13, '#0b0a0e')
+        box.rect(bx, 134, bw, 1, '#4a4652'); box.rect(bx, 146, bw, 1, '#26242c')
+        box.rect(bx, 134, 1, 13, '#4a4652'); box.rect(bx + bw - 1, 134, 1, 13, '#26242c')
         wisp = Sprite(['..w..', '.wbw.', '.bwb.', 'bwwwb', '.bbb.'], {'w': '#f4f6ff', 'b': '#8fb4ff'})
-        box.stamp(wisp, bx + 4, 117)
+        box.stamp(wisp, bx + 4, 137)
         hud += f'<g opacity=".92">{box.paths()}</g>' + t1
         # "+N" for this week's contributions, rising now and then
-        t2, _, _ = hud_text(f"+{st['week']}", x_left=bx + 12, baseline=111, fill='#b9d0ff')
+        t2, _, _ = hud_text(f"+{st['week']}", x_left=bx + 12, baseline=131, fill='#b9d0ff')
         nn = an.uid('gain')
         an.css.append(f'@keyframes {nn}{{0%,70%{{opacity:0;transform:translateY(0)}}72%{{opacity:1;transform:translateY(0)}}'
                       f'90%{{opacity:1;transform:translateY(-6px)}}94%,100%{{opacity:0;transform:translateY(-6px)}}}}'
@@ -537,11 +396,11 @@ def scene_d(variant='base', stats=None):
     if labels:
         text = '  -  '.join(labels)
         if 'souls' in V:
-            t1, _, _ = hud_text(text, x_right=404, baseline=124, fill='#c98a4a')
+            t1, _, _ = hud_text(text, x_right=404, baseline=144, fill='#c98a4a')
         else:
-            t1, _, _ = hud_text(text, x_left=16, baseline=124, fill='#c98a4a')
+            t1, _, _ = hud_text(text, x_left=16, baseline=144, fill='#c98a4a')
         hud += t1
-    return pix.wrap(defs + f'<g mask="url(#edge)">{body}</g>' + hud, an.style(), 'Thanks for stopping by, traveler')
+    return pix.wrap(defs + f'<g mask="url(#edge)">{body}</g>' + hud, an.style(), 'Thanks for stopping by')
 
 
 if __name__ == '__main__':
@@ -553,5 +412,5 @@ if __name__ == '__main__':
     a = ap.parse_args()
     stats = json.load(open(a.stats)) if a.stats else None
     s = scene_d(a.variant, stats)
-    open(a.out, 'w').write(s)
+    open(a.out, 'w', encoding='utf-8', newline='').write(s)
     print(len(s))

@@ -12,29 +12,27 @@ def C():
     return Canvas(GW, H)
 
 
-def ragged(seed, top=(1, 5), bot=(1, 6), side=(2, 8), corner=12):
+def night(seed=8):
+    """A patch of night in GitHub's dark page colour: invisible there, and on the light theme it
+    keeps the pale text readable, crumbling at the edges like the footer does."""
     er = random.Random(seed)
 
-    def walk(n, lo, hi, step=.9):
-        v, out = (lo + hi) / 2, []
+    def walk(n, hi, step=.9):
+        v, out = hi / 2, []
         for _ in range(n):
-            v = min(hi, max(lo, v + er.uniform(-step, step)))
+            v = min(hi, max(0, v + er.uniform(-step, step)))
             out.append(v)
         return [sum(out[max(0, i - 3):i + 4]) / len(out[max(0, i - 3):i + 4]) for i in range(n)]
-    t, b = walk(GW, *top), walk(GW, *bot)
-    l, r = walk(H, *side), walk(H, *side)
-    holes = C()
+    t, b, l, r = walk(GW, 3), walk(GW, 4), walk(H, 3), walk(H, 3)
+    cv = C()
     for y in range(H):
         for x in range(GW):
             d = min(y - t[x], (H - 1 - y) - b[x], x - l[y], (GW - 1 - x) - r[y])
             cd = min(((x - cx) ** 2 + (y - cy) ** 2) ** .5 for cx, cy in ((0, 0), (GW, 0), (0, H), (GW, H)))
-            d = min(d, cd - corner)
-            if d < 0 or (d < 5 and d / 5 < BAYER[y % 4, x % 4] * .9 + er.uniform(-.15, .15)):
-                holes.px(x, y, '#000000')
-    p = holes.paths()
-    d = p.split('d="')[1].split('"')[0] if p else ''
-    return (f'<defs><mask id="edge" maskUnits="userSpaceOnUse" x="0" y="0" width="{GW}" height="{H}">'
-            f'<rect width="{GW}" height="{H}" fill="#fff"/><path d="{d}" fill="#000"/></mask></defs>')
+            d = min(d, cd - 10)
+            if d >= 5 or (d >= 0 and d / 5 >= BAYER[y % 4, x % 4] * .9 + er.uniform(-.15, .15)):
+                cv.px(x, y, '#0d1117')
+    return cv
 
 
 def silk(text, baseline, fill, cx=GW / 2, shadow='#000000'):
@@ -174,9 +172,16 @@ SLOT_PAL = {'w': '#e6e8ef', 'l': '#9aa0ad', 'g': '#b0883e', 'b': '#5a3a1e', 'm':
             'p': '#8a6a40', 'c': '#d9c79a', 'k': '#6b5a3a', 'n': '#5d6070', 'o': '#c2401a', 's': '#8f96a3', 'a': '#58b6e8'}
 
 
+def slot(cv, x, y, w, h=15):
+    """Recessed slot with a bronze edge, lit from the top left."""
+    cv.rect(x, y, w, h, '#3a2e1c')
+    cv.rect(x, y, w - 1, 1, '#6b5530'); cv.rect(x, y, 1, h - 1, '#6b5530')
+    cv.rect(x + 1, y + 1, w - 2, h - 2, '#0b0908')
+
+
 def header_poe(stats):
     global H
-    H = 100
+    H = 110
     an = Anim()
     rnd = random.Random(2)
     total, week = stats['total'], stats['week']
@@ -186,27 +191,24 @@ def header_poe(stats):
     level = max(1, min(100, int(lv)))
     xp = 1.0 if level == 100 else lv - int(lv)
 
-    # carved stone panel with its own crumbling edges; everything else stays transparent
-    PX0, PX1, PY0, PY1 = 82, 338, 3, 97
-    panel = C()
+    # action bar: worn stone between the two orbs, with a chipped top edge; the bottom crumbles into the page
+    BX0, BX1, BY0, BY1 = 44, 376, 48, 87
+    bar = C()
     er = random.Random(8)
-    edge_l = [er.randint(0, 3) for _ in range(H)]
-    edge_r = [er.randint(0, 3) for _ in range(H)]
-    edge_t = [er.randint(0, 2) for _ in range(GW)]
-    edge_b = [er.randint(0, 3) for _ in range(GW)]
-    for y in range(PY0, PY1):
-        for x in range(PX0, PX1):
-            if x < PX0 + edge_l[y] or x > PX1 - 1 - edge_r[y] or y < PY0 + edge_t[x] or y > PY1 - 1 - edge_b[x]:
+    for x in range(BX0, BX1):
+        for y in range(BY0, BY1):
+            left = BY1 - 1 - y
+            if left < 6 and left / 6 < BAYER[y % 4, x % 4] * .8 + er.uniform(-.1, .2):
                 continue
             n = rnd.random()
-            panel.px(x, y, '#171412' if n < .45 else '#1b1815' if n < .8 else '#211d19' if n < .95 else '#0f0d0b')
-    for x in range(PX0 + 4, PX1 - 4):
-        panel.px(x, 46, '#0d0b09'); panel.px(x, 47, '#2a241e')
-    for (x, y) in ((PX0 + 5, 7), (PX1 - 7, 7), (PX0 + 5, PY1 - 9), (PX1 - 7, PY1 - 9)):
-        panel.rect(x, y, 2, 2, '#5a4a30'); panel.px(x, y, '#8a7448')
-    body = panel.paths()
+            bar.px(x, y, '#171412' if n < .45 else '#1b1815' if n < .8 else '#211d19' if n < .95 else '#0f0d0b')
+        if er.random() < .9:
+            bar.px(x, BY0, '#2e2822' if er.random() < .8 else '#3a332b')
+        else:
+            bar.a[BY0, x] = 0
+    body = bar.paths()
 
-    # orbs: dithered shadow that fades into the page, bronze ring, stone cradle underneath
+    # orbs: dithered shadow that fades into the page, bronze ring, label above and value below
     def poe_orb(cx, cy, r, lvl, liquid, dark, light, label, value):
         out = ''
         sh = C()
@@ -216,22 +218,17 @@ def header_poe(stats):
                 if r + 4 < d < r + 12 and (1 - (d - r - 4) / 8) * .8 > BAYER[y % 4, x % 4]:
                     sh.px(x, y, '#000000')
         out += f'<g opacity=".7">{sh.paths()}</g>'
-        cr = C()
-        cr.poly_fill([(cx - r + 4, cy + r - 6), (cx + r - 4, cy + r - 6), (cx + r - 10, cy + r + 8), (cx - r + 10, cy + r + 8)], '#1f1b17')
-        for x in range(cx - r + 10, cx + r - 9):
-            cr.px(x, cy + r + 8, '#0d0b09')
-        out += cr.paths()
         out += orb(an, cx, cy, r, lvl, liquid, dark, light, ('#5e4a2a', '#a8874a'), '')
         t1, _, _ = silk(label, 9, '#cdbf9b', cx=cx)
-        t2, _, _ = silk(value, cy + r + 17, '#e9dcb8', cx=cx)
+        t2, _, _ = silk(value, cy + r + 18, '#e9dcb8', cx=cx)
         return out + t1 + t2
 
-    body += poe_orb(40, 46, 30, active / 30, '#a01c16', '#4a0808', '#e2503a', 'ACTIVITY', f'{active}/30 DAYS')
-    body += poe_orb(380, 46, 30, min(1.0, week / 20), '#2552c2', '#0b1c5a', '#5f9cf2', 'WEEKLY COMMITS', f'{week}')
+    body += poe_orb(44, 46, 30, active / 30, '#a01c16', '#4a0808', '#e2503a', 'ACTIVITY', f'{active}/30 DAYS')
+    body += poe_orb(376, 46, 30, min(1.0, week / 20), '#2552c2', '#0b1c5a', '#5f9cf2', 'THIS WEEK', f'{week}')
 
     t, _, _ = big_blackletter('Gabriel García', 29, '#e6d2a4', '#2a0d08')
     body += t
-    t, _, _ = silk('SOFTWARE ENGINEER - FULL STACK, BACKEND & DATA', 41, '#9c927c')
+    t, _, _ = silk('SOFTWARE ENGINEER - FULL STACK, BACKEND & DATA', 42, '#9c927c')
     body += t
 
     # flask belt (1-5): his flasks from Skelmir_MRG and Eirdottir_MRG, drawn as original pixel bottles
@@ -250,12 +247,13 @@ def header_poe(stats):
                      '.kdddddk.', '..kdsdk..', '...kdk...', '....k....'],
          {'c': '#6b4a2a', 'k': FK, 'd': '#9fe6ff', 's': '#ffffff'}),
     ]
-    fx0 = 98
+    fx0 = 115
     belt = C()
-    belt.rect(fx0 - 4, 69, 5 * 14 + 4, 2, '#3a2a18'); belt.rect(fx0 - 4, 71, 5 * 14 + 4, 1, '#1a120a')
+    for i in range(5):
+        slot(belt, fx0 - 2 + i * 14, 51, 13)
     for i, (_, rows, pal) in enumerate(flasks):
         sp = Sprite(rows, pal)
-        belt.stamp(sp, fx0 + i * 14, 69 - sp.h)
+        belt.stamp(sp, fx0 + i * 14, 64 - sp.h)
     body += belt.paths()
     # bismuth flask: rainbow liquid that keeps shifting
     RB = ['#e0403a', '#f0a030', '#f2e04a', '#5ac85a', '#3aa0e0', '#9a5ae0']
@@ -266,7 +264,7 @@ def header_poe(stats):
         cvb = C()
         for yy, row in enumerate(shape):
             for xx, ch in enumerate(row):
-                px_, py_ = fx0 + 4 * 14 + xx, 69 - len(shape) + yy
+                px_, py_ = fx0 + 4 * 14 + xx, 64 - len(shape) + yy
                 if ch == 'c':
                     cvb.px(px_, py_, '#6b4a2a')
                 elif ch == 'k':
@@ -280,14 +278,10 @@ def header_poe(stats):
     # Wine of the Prophet glows when it procs
     wg = C()
     for (xx, yy) in ((-1, 3), (9, 3), (-1, 7), (9, 7), (4, -1), (-1, 10), (9, 10)):
-        wg.px(fx0 + xx, 57 + yy, '#ffe28a')
+        wg.px(fx0 + xx, 52 + yy, '#ffe28a')
     n = an.uid('wn')
     an.css.append(f'@keyframes {n}{{0%,60%,100%{{opacity:0}}70%,85%{{opacity:1}}}}.{n}{{animation:{n} 4s steps(1,end) infinite}}')
     body += f'<g class="{n}">{wg.paths()}</g>'
-    for i in range(5):
-        t, _, _ = silk(str(i + 1), 79, '#7d735e', cx=fx0 + i * 14 + 4.5)
-        body += t
-
     # skill bar like his: main skills on the mouse, mobility on W and E, then Q R F
     GEMS = [('L', '#2c7a44', 'viper'), ('R', '#2c7a44', 'kinetic'), ('Q', '#8a2a22', 'cyclone'),
             ('W', '#2c7a44', 'blades'), ('E', '#2a4f9e', 'frostblink'), ('R', '#2a4f9e', 'desecrate'), ('F', '#2a4f9e', 'despair')]
@@ -303,43 +297,44 @@ def header_poe(stats):
     GPAL = {'g': '#7fe08a', 'y': '#ffe14a', 'w': '#f3ead8', 'p': '#b6ff5a', 's': '#d9dde4', 'l': '#8fd0ff', 'o': '#ffffff',
             'c': '#7fe8ff', 'W': '#ffffff', 'd': '#e0a0ff', 'f': '#bfe9ff', 't': '#ff9a7a', 'b': '#b9f06a', 'v': '#5a8a3a'}
     GPAL_D = dict(GPAL, p='#c27ad8')
-    MOUSE = {'L': ['.ldk.', 'lldkk', 'lldkk', 'kkkkk', 'kkkkk', 'kkkkk', '.kkk.'], 'R': ['.kdl.', 'kkdll', 'kkdll', 'kkkkk', 'kkkkk', 'kkkkk', '.kkk.']}
-    sx0 = 214
+    MOUSE = {'L': ['.ldk.', 'lldkk', 'lldkk', 'kkkkk', 'kkkkk', '.kkk.'], 'R': ['.kdl.', 'kkdll', 'kkdll', 'kkkkk', 'kkkkk', '.kkk.']}
+    sx0 = 196
     bar = C()
     for i, (key, gc, g) in enumerate(GEMS):
         x = sx0 + i * 16
-        bar.rect(x, 53, 15, 15, '#0b0908')
-        bar.rect(x, 53, 15, 1, '#6b5530'); bar.rect(x, 67, 15, 1, '#3a2e1c')
-        bar.rect(x, 53, 1, 15, '#6b5530'); bar.rect(x + 14, 53, 1, 15, '#3a2e1c')
-        bar.disc(x + 7, 60, 6.2, '#0b0908')
-        bar.disc(x + 7, 60, 5.6, gc)
-        bar.stamp(Sprite(GLY[g], GPAL_D if g == 'despair' else GPAL), x + 4, 57)
+        slot(bar, x, 51, 15)
+        bar.disc(x + 7, 58, 6.2, '#0b0908')
+        bar.disc(x + 7, 58, 5.6, gc)
+        bar.stamp(Sprite(GLY[g], GPAL_D if g == 'despair' else GPAL), x + 4, 55)
         if i < 2:
-            bar.stamp(Sprite(MOUSE[key], {'l': '#f0e0b0', 'k': '#7d735e', 'd': '#1a1612'}), x + 5, 72)
+            bar.stamp(Sprite(MOUSE[key], {'l': '#d9c79a', 'k': '#6f664f', 'd': '#1a1612'}), x + 5, 67)
     body += bar.paths()
-    for i, (key, _, _) in enumerate(GEMS):
-        if i >= 2:
-            t, _, _ = silk(key, 79, '#7d735e', cx=sx0 + i * 16 + 7.5)
-            body += t
+    for i in range(5):
+        t, _, _ = silk(str(i + 1), 73, '#7d735e', cx=fx0 + i * 14 + 4.5)
+        body += t
+    for i, (key, _, _) in enumerate(GEMS[2:], 2):
+        t, _, _ = silk(key, 73, '#7d735e', cx=sx0 + i * 16 + 7.5)
+        body += t
     n = an.uid('cd')
     an.css.append(f'@keyframes {n}{{0%{{transform:scaleY(1)}}75%,100%{{transform:scaleY(0)}}}}'
                   f'.{n}{{transform-box:fill-box;transform-origin:50% 100%;animation:{n} 3.5s steps(13) infinite;animation-delay:-1s}}')
-    body += f'<rect class="{n}" x="{sx0 + 4 * 16 + 1}" y="54" width="13" height="13" fill="#000" opacity=".65"/>'
+    body += f'<rect class="{n}" x="{sx0 + 4 * 16 + 1}" y="52" width="13" height="13" fill="#000" opacity=".65"/>'
 
-    # experience bar and level
+    # experience bar, set into the stone under the slots
+    X0, X1 = 86, 334
     xb = C()
-    xb.rect(96, 84, 228, 4, '#0b0908'); xb.rect(96, 84, 228, 1, '#3a2e1c')
-    fill = int(226 * xp)
-    xb.rect(97, 85, fill, 2, '#c9a24a'); xb.rect(97, 85, fill, 1, '#f2d98a')
+    xb.rect(X0, 76, X1 - X0, 4, '#0b0908'); xb.rect(X0, 76, X1 - X0, 1, '#050403'); xb.rect(X0, 79, X1 - X0, 1, '#2a241e')
+    fill = int((X1 - X0 - 2) * xp)
+    xb.rect(X0 + 1, 77, fill, 2, '#c9a24a'); xb.rect(X0 + 1, 77, fill, 1, '#f2d98a')
     for k in range(1, 10):
-        xb.px(96 + k * 228 // 10, 85, '#3a2e1c'); xb.px(96 + k * 228 // 10, 86, '#3a2e1c')
+        xb.rect(X0 + k * (X1 - X0) // 10, 77, 1, 2, '#3a2e1c')
     body += xb.paths()
-    t, _, _ = silk(f'LEVEL {level}', 95, '#c9b98e')
+    t, _, _ = silk(f'LEVEL {level}', 94, '#9c927c')
     body += t
 
     body += ash(an, 14, 3, '#6a5f55')
     pix.GH = H
-    return pix.wrap(body, an.style(), 'Gabriel García')
+    return pix.wrap(night().paths() + f'<g transform="translate(0 6)">{body}</g>', an.style(), 'Gabriel García')
 
 
 if __name__ == '__main__':
@@ -350,4 +345,4 @@ if __name__ == '__main__':
     ap.add_argument('-o', '--out', default='header.svg')
     a = ap.parse_args()
     st = dict(SAMPLE, **(json.load(open(a.stats)) if a.stats else {}))
-    open(a.out, 'w').write(header_poe(st))
+    open(a.out, 'w', encoding='utf-8', newline='').write(header_poe(st))

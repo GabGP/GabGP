@@ -14,4 +14,4 @@ Variants: `base`, or any mix of `souls`, `fire`, `runes` separated by commas.
 - `fire`: bonfire size follows the last 7 days of commits
 - `runes`: one glowing rune per active day in the last 30 days
 
-Ferris is from `ferris_64.gif` (Ferris is public domain). Fonts are under the SIL Open Font License; see `assets/fonts`.
+`visitors.py` draws both visitors. Ferris follows [Karen Rustad Tölva's design](https://rustacean.net) (public domain). The gopher is based on the [Go gopher](https://go.dev/blog/gopher), designed by Renée French and licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Fonts are under the SIL Open Font License; see `assets/fonts`.

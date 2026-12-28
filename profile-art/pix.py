@@ -1,6 +1,5 @@
 """Tiny pixel-art SVG toolkit: grid canvas, sprites, CSS frame animation, pixel fonts."""
 import numpy as np
-from PIL import Image, ImageSequence
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 
@@ -73,22 +72,33 @@ class Canvas:
                 if v > BAYER[y % 4, x % 4]:
                     self.a[y, x, :3] = col
 
+    def svg(self, x=0, y=0):
+        return f'<g transform="translate({x} {y})">{self.paths()}</g>'
+
     def paths(self, extra=''):
-        out = {}
+        """One path per colour. Common colours go first and run underneath later ones, which
+        saves a lot of tiny runs in dithered areas without changing a single visible pixel."""
+        on = self.a[..., 3] > 0
+        if not on.any():
+            return ''
+        rgb24 = (self.a[..., 0].astype(int) << 16) | (self.a[..., 1].astype(int) << 8) | self.a[..., 2]
+        cols, counts = np.unique(rgb24[on], return_counts=True)
+        order = [int(c) for c in cols[np.argsort(-counts, kind='stable')]]
+        rank = {c: k for k, c in enumerate(order)}
+        out = [[] for _ in order]
         for y in range(self.h):
-            row = self.a[y]
-            x = 0
-            while x < self.w:
-                if row[x, 3] == 0:
-                    x += 1
-                    continue
-                c = tuple(row[x, :3])
-                x2 = x + 1
-                while x2 < self.w and row[x2, 3] and tuple(row[x2, :3]) == c:
-                    x2 += 1
-                out.setdefault(c, []).append(f'M{x} {y}h{x2 - x}v1h-{x2 - x}z')
-                x = x2
-        return ''.join(f'<path fill="{hx(c)}" d="{"".join(d)}"{extra}/>' for c, d in out.items())
+            row = [rank[int(c)] if o else -1 for c, o in zip(rgb24[y], on[y])]
+            start = {}  # colour -> [first x, last x] of the run being built
+            for x, k in enumerate(row + [-1]):
+                for c in [c for c in start if k < c]:  # an earlier colour (or a gap) ends the run
+                    a, b = start.pop(c)
+                    out[c].append(f'M{a} {y}h{b - a + 1}v1h-{b - a + 1}z')
+                if k >= 0:
+                    if k in start:
+                        start[k][1] = x
+                    else:
+                        start[k] = [x, x]
+        return ''.join(f'<path fill="#{c:06x}" d="{"".join(d)}"{extra}/>' for c, d in zip(order, out))
 
 
 class Sprite:
@@ -120,6 +130,7 @@ class Anim:
     def __init__(self):
         self.css = []
         self.kf = set()
+        self.drawn = {}  # drawing -> id, so a frame that comes back is stored only once
         self.n = 0
 
     def uid(self, p='a'):
@@ -136,38 +147,18 @@ class Anim:
         name = self.uid('s')
         out = [f'<g transform="translate({x} {y})" class="{cls_extra}">']
         for k, sp in enumerate(sprites):
-            out.append(f'<g style="animation:{kf} {T:.3f}s steps(1,end) infinite;animation-delay:-{k * frame_time:.3f}s">{sp.svg()}</g>')
+            art = sp.svg()
+            if art in self.drawn:
+                art = f'<use href="#{self.drawn[art]}"/>'
+            else:
+                ref = self.drawn[art] = self.uid('d')
+                art = f'<g id="{ref}">{art}</g>'
+            out.append(f'<g style="animation:{kf} {T:.3f}s steps(1,end) infinite;animation-delay:-{k * frame_time:.3f}s">{art}</g>')
         out.append('</g>')
         return ''.join(out)
 
     def style(self):
         return '<style>' + ''.join(self.css) + '</style>'
-
-
-def ferris_frames(path):
-    im = Image.open(path)
-    pal = {}
-    frames = []
-    letters = iter('ABCDEFGHIJKLMNOP')
-    for f in ImageSequence.Iterator(im):
-        a = np.array(f.convert('RGBA'))[::2, ::2]
-        rows = []
-        for y in range(a.shape[0]):
-            r = ''
-            for x in range(a.shape[1]):
-                p = tuple(a[y, x])
-                if p[3] == 0:
-                    r += '.'
-                    continue
-                key = hx(p)
-                ch = next((k for k, v in pal.items() if v == key), None)
-                if ch is None:
-                    ch = next(letters)
-                    pal[ch] = key
-                r += ch
-            rows.append(r)
-        frames.append(rows)
-    return [Sprite(r, pal) for r in frames]
 
 
 def text_svg(text, font_file, unit, baseline, fill, shadow=None, cx=GW / 2, letter=0):
@@ -194,6 +185,8 @@ def text_svg(text, font_file, unit, baseline, fill, shadow=None, cx=GW / 2, lett
 
 
 def wrap(body, style, title):
+    # visitors who ask for less motion get a still picture: every animation stops on its first frame
+    style = style.replace('</style>', '@media (prefers-reduced-motion:reduce){*{animation-play-state:paused!important}}</style>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{GW * S}" height="{GH * S}" '
             f'viewBox="0 0 {GW} {GH}" shape-rendering="crispEdges">'
             f'<title>{title}</title>{style}{body}</svg>')
