@@ -2,15 +2,15 @@
 
 <img src="header.svg" alt="Gabriel García · Software Engineer · Full Stack, Backend & Data" width="100%" />
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&pause=1200&color=58A6FF&center=true&vCenter=true&width=600&lines=Java+%C2%B7+Node.js+%C2%B7+Angular+%C2%B7+React+%C2%B7+SQL;TypeScript+%C2%B7+Python+%C2%B7+C%23+%C2%B7+ASP.NET+Core;SQL+Server+%C2%B7+MySQL+%C2%B7+SQLite+%C2%B7+BigQuery;Docker+%C2%B7+GitHub+Actions+%C2%B7+AWS+%C2%B7+Azure+%C2%B7+GCP" alt="Java, Node.js, Angular, React, SQL, TypeScript, Python, C#, ASP.NET Core, SQL Server, MySQL, SQLite, BigQuery, Docker, GitHub Actions, AWS, Azure, GCP" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&pause=1200&color=58A6FF&center=true&vCenter=true&width=600&lines=C%23+%C2%B7+ASP.NET+Core+%C2%B7+SQL+Server;Python+%C2%B7+FastAPI+%C2%B7+Java+%C2%B7+Node.js;Angular+%C2%B7+React+%C2%B7+TypeScript;BigQuery+%C2%B7+Power+BI+%C2%B7+AWS+%C2%B7+Azure+%C2%B7+GCP" alt="C#, ASP.NET Core, SQL Server, Python, FastAPI, Java, Node.js, Angular, React, TypeScript, BigQuery, Power BI, AWS, Azure, GCP" />
 
 [gabgp.dev@gmail.com](mailto:gabgp.dev@gmail.com) · [LinkedIn](https://www.linkedin.com/in/gabgp/)
 
 </div>
 
-I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). I build full stack apps and data pipelines. What I enjoy most is backend and systems work: data models, APIs, concurrency, performance.
+I'm finishing a B.S. in Computer Science at Galileo University (expected 2027). I build full stack apps and data pipelines. What I enjoy most is backend work and system design: data models, APIs, concurrency, performance.
 
-Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the side.
+Right now I'm building a sales and invoicing app with C#, ASP.NET Core and SQL Server, and learning some Rust on the side.
 
 ## Projects
 
@@ -28,7 +28,8 @@ Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the si
 
 **Data and machine learning**
 
-- [cx-medallion-pipeline](https://github.com/GabGP/cx-medallion-pipeline) (SQL, BigQuery): a pipeline on Google Cloud that refreshes every morning and turns raw call-center logs into a Looker Studio dashboard.
+- [cx-medallion-pipeline](https://github.com/GabGP/cx-medallion-pipeline) (SQL, BigQuery): a pipeline on Google Cloud that refreshes every morning and turns raw call-center logs into a Data Studio dashboard.
+- [cx-complaints](https://github.com/GabGP/cx-complaints) (SQL Server, Python, Power BI, DAX): takes 75k+ complaints about a fictional bank from a raw CSV to a star schema and a report on where customers wait too long for an answer.
 - [steam-popularity-analysis](https://github.com/GabGP/steam-popularity-analysis) (Python): linear regression on 100k+ Steam games to see what actually makes one popular.
 - [Dermatology_ML_Project](https://github.com/GabGP/Dermatology_ML_Project) (Python): classifies six types of erythemato-squamous skin disease from clinical data.
 - [spc-prompt-engineering](https://github.com/GabGP/spc-prompt-engineering) (Python): measuring LLM latency and context bloat with statistical process control.
@@ -51,22 +52,20 @@ Right now I'm learning C#, ASP.NET Core and SQL Server, with some Rust on the si
 <div align="center">
 
 **Backend**<br>
-<img src="https://skillicons.dev/icons?i=java,nodejs,express,py,fastapi,cs,dotnet,rust,c" alt="Java, Node.js, Express, Python, FastAPI, C#, .NET, Rust, C" />
+<img src="https://skillicons.dev/icons?i=cs,dotnet,py,fastapi,java,nodejs" alt="C#, .NET, Python, FastAPI, Java, Node.js" />
 
 **Frontend**<br>
 <img src="https://skillicons.dev/icons?i=angular,react,ts,js,html,css" alt="Angular, React, TypeScript, JavaScript, HTML, CSS" />
 
-**Data and cloud**<br>
+**Data**<br>
 <img src="icons/sqlserver-dark.svg" width="48" alt="SQL Server" />
 <img src="https://skillicons.dev/icons?i=mysql" width="48" alt="MySQL/MariaDB" />
 <img src="https://skillicons.dev/icons?i=sqlite" width="48" alt="SQLite" />
 <img src="icons/bigquery-dark.svg" width="48" alt="BigQuery" />
-<img src="https://skillicons.dev/icons?i=aws" width="48" alt="AWS" />
-<img src="https://skillicons.dev/icons?i=azure" width="48" alt="Azure" />
-<img src="https://skillicons.dev/icons?i=gcp" width="48" alt="Google Cloud" />
+<img src="icons/powerbi-dark.svg" width="48" alt="Power BI" />
 
-**DevOps**<br>
-<img src="https://skillicons.dev/icons?i=docker,githubactions,git,linux" alt="Docker, GitHub Actions, Git, Linux" />
+**Cloud and DevOps**<br>
+<img src="https://skillicons.dev/icons?i=aws,gcp,azure,docker,githubactions,linux" alt="AWS, Google Cloud, Azure, Docker, GitHub Actions, Linux" />
 
 </div>
 
