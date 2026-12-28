@@ -230,6 +230,8 @@ def header_poe(stats):
     rnd = random.Random(2)
     total, week = stats['total'], stats['week']
     active = sum(1 for c in stats['days30'] if c > 0)
+    commits = stats.get('commits', week)
+    unit = 'COMMIT' if 'commits' in stats else 'CONTRIB'
     # level curve: 1 contribution a day for a year ~ level 32, 10 a day ~ level 100
     lv = 100 * math.sqrt(max(total, 0) / 3650)
     level = max(1, min(100, int(lv)))
@@ -267,8 +269,9 @@ def header_poe(stats):
         t2, _, _ = silk(value, cy + r + 18, '#e9dcb8', cx=cx)
         return out + t1 + t2
 
-    body += poe_orb(44, 46, 30, active / 30, ('#330608', '#7c1210', '#bf3a2a'), 'ACTIVITY', f'{active}/30 DAYS')
-    body += poe_orb(376, 46, 30, min(1.0, week / 20), ('#08133c', '#1b3a86', '#4a78c0'), 'THIS WEEK', f'{week}')
+    # full at 20 active days (about every workday of the month) and at 40 commits (a busy week)
+    body += poe_orb(44, 46, 30, min(1.0, active / 20), ('#330608', '#7c1210', '#bf3a2a'), 'ACTIVITY', f'{active} DAY' + 'S' * (active != 1))
+    body += poe_orb(376, 46, 30, min(1.0, commits / 40), ('#08133c', '#1b3a86', '#4a78c0'), 'THIS WEEK', f'{commits} {unit}' + 'S' * (commits != 1))
 
     t, _, _ = big_blackletter('Gabriel García', 29, '#e6d2a4', '#2a0d08')
     body += t
