@@ -18,9 +18,9 @@ Right now I'm building a sales and invoicing app with C#, ASP.NET Core and SQL S
 |---|---|---|
 | [Utz'tutor](https://github.com/GabGP/TutorBox)<br><sub>Aug 2026 to Nov 2026</sub> | An AI math tutor for primary schools in rural Guatemala that runs with no internet at all. | React, TypeScript, Python, FastAPI, SQLite, llama.cpp, Ansible, C++ (ESP32) |
 | [Seurat](https://github.com/GabGP/protocol-seurat)<br><sub>Sep to Oct 2026</sub> | An optimized gigapixel image viewer for the browser. | Java, React, TypeScript, REST, WebSocket, WebTransport |
+| [Bank Complaints Analysis](https://github.com/GabGP/cx-complaints)<br><sub>Dec 2026</sub> | Takes 75k+ complaints about a fictional bank from a raw CSV to a star schema, and shows when and where the bank answers late. | SQL Server, Python, Power BI, DAX, Docker |
+| [CX Medallion Pipeline](https://github.com/GabGP/cx-medallion-pipeline)<br><sub>Oct 2026</sub> | A pipeline on Google Cloud that refreshes every morning and turns raw call-center data into a dashboard. | SQL, BigQuery, Data Studio |
 | [Customs Agency](https://github.com/GabGP/Customs-Agency)<br><sub>Sep to Nov 2025</sub> | Tracks international shipments for a customs agency, calculates taxes automatically and keeps an audit log of every change. | Angular, TypeScript, SCSS, Express, MariaDB, REST |
-| [Capture The Flag](https://github.com/GabGP/CaptureTheFlag)<br><sub>Jul 2026</sub> | A real-time multiplayer game through a protocol. | Rust, Macroquad |
-| [Multiprogramming OS](https://github.com/GabGP/MultiprogrammingOS)<br><sub>Mar to Jun 2026</sub> | A small operating system that runs several programs at once on ARM. | C, ARMv7, Bash, Linux |
 
 <details>
 <summary><b>More on my GitHub</b></summary>
@@ -28,15 +28,16 @@ Right now I'm building a sales and invoicing app with C#, ASP.NET Core and SQL S
 
 **Data and machine learning**
 
-- [cx-medallion-pipeline](https://github.com/GabGP/cx-medallion-pipeline) (SQL, BigQuery): a pipeline on Google Cloud that refreshes every morning and turns raw call-center logs into a Data Studio dashboard.
-- [cx-complaints](https://github.com/GabGP/cx-complaints) (SQL Server, Python, Power BI, DAX): takes 75k+ complaints about a fictional bank from a raw CSV to a star schema and a report on where customers wait too long for an answer.
 - [steam-popularity-analysis](https://github.com/GabGP/steam-popularity-analysis) (Python): linear regression on 100k+ Steam games to see what actually makes one popular.
 - [Dermatology_ML_Project](https://github.com/GabGP/Dermatology_ML_Project) (Python): classifies six types of erythemato-squamous skin disease from clinical data.
 - [spc-prompt-engineering](https://github.com/GabGP/spc-prompt-engineering) (Python): measuring LLM latency and context bloat with statistical process control.
 
 **Systems and networking**
 
+- [CaptureTheFlag](https://github.com/GabGP/CaptureTheFlag) (Rust, Macroquad): a real-time multiplayer game for the local network, built on a protocol shared with other teams so their clients and servers can play together.
 - [raw-traceroute](https://github.com/GabGP/raw-traceroute) (C): traceroute written from scratch with raw sockets, building the IP and ICMP packets by hand.
+- [MultiprogrammingOS](https://github.com/GabGP/MultiprogrammingOS) (C, ARMv7, Bash): a small operating system that runs several programs at once on ARM.
+- [labsOperatingSystems](https://github.com/GabGP/labsOperatingSystems) (C, ARM, Python): ten labs that go from code running on an ARM processor with no OS to threads, scheduling and virtual memory.
 - [labsNetworking](https://github.com/GabGP/labsNetworking) (C, Java, Rust): networking labs on client/server programs, protocols, distributed systems and concurrency.
 - [LinuxScripts](https://github.com/GabGP/LinuxScripts) (Shell): my Bash, Kitty and Starship setup.
 
